@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>New Monis • Maggona</title>
+    <style>
+      html,
+      body,
+      main,
+      img,
+      video {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        color: #fff;
+        object-fit: contain;
+      }
+      main {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 4vw sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <main>New Monis</main>
+    <script>
+      (function () {
+        "use strict";
+        var endpoint =
+          "https://hmlrniqcccrjemltrkgy.supabase.co/functions/v1/nm-etv-maggona";
+        var screen = document.querySelector("main"),
+          items = [],
+          blobs = {},
+          index = 0,
+          busy = false,
+          timer,
+          playing = "",
+          store = "etv-maggona-v1";
+        function available(x) {
+          return !x.end || Date.parse(x.end + "+05:30") > Date.now();
+        }
+        function advance() {
+          clearTimeout(timer);
+          var list = items.filter(available);
+          if (!list.length) {
+            screen.textContent = "New Monis";
+            playing = "";
+            return;
+          }
+          var item = list[index++ % list.length];
+          var video = item.path.slice(-4) === ".mp4";
+          var el = document.createElement(video ? "video" : "img");
+          playing = item.path;
+          if (video) {
+            el.muted = true;
+            el.autoplay = true;
+            el.loop = true;
+            el.playsInline = true;
+            el.setAttribute("muted", "");
+            el.setAttribute("playsinline", "");
+          }
+          el.src = blobs[item.path];
+          screen.textContent = "";
+          screen.appendChild(el);
+          var duration = item.seconds * 1000;
+          if (item.end)
+            duration = Math.min(
+              duration,
+              Date.parse(item.end + "+05:30") - Date.now(),
+            );
+          timer = setTimeout(advance, Math.max(100, duration));
+          for (var key in blobs)
+            if (
+              !items.some(function (x) {
+                return x.path === key;
+              })
+            ) {
+              URL.revokeObjectURL(blobs[key]);
+              delete blobs[key];
+            }
+        }
+        async function stage(list, offline) {
+          var cache;
+          try {
+            cache = await caches.open(store);
+          } catch (e) {}
+          var next = [];
+          for (var i = 0; i < list.length; i++) {
+            var x = list[i];
+            if (!available(x)) continue;
+            if (
+              !/^[a-f0-9]{64}[.](jpg|png|webp|mp4)$/.test(x.path) ||
+              !(x.seconds >= 1 && x.seconds <= 3600)
+            )
+              throw Error();
+            if (!blobs[x.path]) {
+              var address = location.origin + "/cache/" + x.path;
+              var response = cache && (await cache.match(address));
+              if (!response) {
+                if (offline) continue;
+                if (
+                  x.url.indexOf(
+                    "https://hmlrniqcccrjemltrkgy.supabase.co/storage/v1/object/sign/nm-display-media/test-v11/" +
+                      x.path +
+                      "?",
+                  ) !== 0
+                )
+                  throw Error();
+                response = await fetch(x.url, {
+                  cache: "no-store",
+                  credentials: "omit",
+                });
+                if (!response.ok) throw Error();
+                if (cache)
+                  try {
+                    await cache.put(address, response.clone());
+                  } catch (e) {}
+              }
+              blobs[x.path] = URL.createObjectURL(await response.blob());
+            }
+            next.push({ path: x.path, seconds: x.seconds, end: x.end });
+          }
+          if (JSON.stringify(next) !== JSON.stringify(items)) index = 0;
+          items = next;
+          if (!playing) advance();
+          if (!offline) {
+            try {
+              localStorage.setItem(store, JSON.stringify(items));
+            } catch (e) {}
+            if (cache)
+              for (var req of await cache.keys())
+                if (
+                  !next.some(function (x) {
+                    return req.url.endsWith("/" + x.path);
+                  })
+                )
+                  await cache.delete(req);
+          }
+        }
+        async function sync() {
+          if (busy) return;
+          busy = true;
+          try {
+            var r = await fetch(endpoint, {
+              cache: "no-store",
+              credentials: "omit",
+            });
+            if (r.ok) await stage(await r.json(), false);
+          } catch (e) {
+          } finally {
+            busy = false;
+          }
+        }
+        async function start() {
+          try {
+            await stage(JSON.parse(localStorage.getItem(store) || "[]"), true);
+          } catch (e) {}
+          sync();
+          setInterval(sync, 30000);
+          window.addEventListener("online", sync);
+        }
+        if ("serviceWorker" in navigator)
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        start();
+      })();
+    </script>
+  </body>
+</html>

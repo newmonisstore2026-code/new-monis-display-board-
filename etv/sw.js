@@ -4,7 +4,7 @@ self.onactivate = (e) => e.waitUntil(self.clients.claim());
 self.onfetch = (e) => {
   if (
     e.request.mode === "navigate" &&
-    new URL(e.request.url).origin === location.origin
+    new URL(e.request.url).origin === location.origin && new URL(e.request.url).pathname === "/"
   )
     e.respondWith(
       fetch(e.request)
