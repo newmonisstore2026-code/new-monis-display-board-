@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>New Monis • TEST V1.1</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 840px;
+      background: #f5f3ed;
+      color: #173f39;
+      font: 16px/1.6 system-ui;
+      padding: 18px;
+    }
+    header,
+    section,
+    article,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+    }
+    h1 {
+      font: bold 32px Georgia;
+      margin: 12px 0;
+    }
+    small {
+      color: #925011;
+      letter-spacing: 2px;
+      font-weight: bold;
+    }
+    section,
+    article {
+      background: white;
+      padding: 18px;
+      border-radius: 14px;
+      margin: 12px 0;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      padding: 10px;
+      border-radius: 9px;
+      border: 1px solid #aac2bb;
+      max-width: 100%;
+      min-width: 44px;
+      background: white;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button.primary {
+      color: white;
+      background: #006451;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    label {
+      display: grid;
+      font-size: 14px;
+      max-width: 100%;
+    }
+    article img,
+    article video {
+      width: 86px;
+      height: 110px;
+      object-fit: contain;
+      background: #122;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      background: black;
+      color: white;
+      display: grid;
+      place-items: center;
+    }
+    #frame > * {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+    }
+    footer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      background: #000a;
+      padding: 5px;
+      font-size: 12px;
+    }
+    footer button {
+      background: #234;
+    }
+    #notice {
+      color: #893910;
+      overflow-wrap: anywhere;
+    }
+    #status {
+      font-size: 14px;
+    }
+  </style>
+  <header>
+    <div>
+      <small>TEST V1.1</small>
+      <h1>New Monis</h1>
+    </div>
+    <button id="lang">සිංහල / EN</button>
+  </header>
+  <div id="mode"></div>
+  <div id="status"></div>
+  <form id="login" hidden>
+    <section>
+      <input
+        type="email"
+        required
+        autocomplete="username"
+        placeholder="Email"
+        id="email"
+      /><input
+        type="password"
+        required
+        autocomplete="current-password"
+        placeholder="Password"
+        id="pass"
+      /><button class="primary">Sign in · පිවිසෙන්න</button>
+    </section>
+  </form>
+  <main hidden id="studio">
+    <section>
+      <select id="branch">
+        <option>Maggona</option>
+        <option>Panadura</option>
+        <option>Welipanna</option></select
+      ><button id="live" class="primary">▶ Live player · තිරය</button
+      ><button id="logout">Sign out · ඉවත් වන්න</button>
+    </section>
+    <section>
+      <input
+        type="file"
+        id="file"
+        accept="image/jpeg,image/png,image/webp,video/mp4"
+      /><button id="upload">Upload · උඩුගත කරන්න</button>
+    </section>
+    <section>
+      <select id="library"></select
+      ><button id="add">+ Add · එක් කරන්න</button>
+    </section>
+    <h2>Playlist · ධාවන ලැයිස්තුව</h2>
+    Asia/Colombo
+    <div id="rows"></div>
+    <button class="primary" id="publish"></button>
+  </main>
+  <p role="status" id="notice"></p>
+  <div id="stage" hidden>
+    <div id="frame"></div>
+    <footer>
+      <span id="health"></span><button id="full">⛶</button
+      ><button id="exit">✕</button>
+    </footer>
+  </div>
+  <script src="sdk.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</html>
