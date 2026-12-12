@@ -16,6 +16,12 @@ Deno.serve(async (req) => {
     const { data: items, error } = await db.rpc("nm_etv_maggona_selected_v11");
     if (error || !Array.isArray(items)) throw Error();
     if (items.length === 0) return Response.json([], { headers });
+    // Use the approved H.264 rendition only for the selected Maggona clip.
+    for (const item of items) {
+      if (item.path === "395b689efec9e1fbe44601b8e6bea18eae7814cd5167bd9b16859c4733bbd68c.mp4") {
+        item.path = "04c5cd9fb5e84e0ddcca427680b1bfaaa62c3b42a6aa2896850df50053f41e2e.mp4";
+      }
+    }
     const paths: string[] = [
       ...new Set<string>(
         items.map((x) => {
