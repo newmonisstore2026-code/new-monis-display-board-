@@ -316,13 +316,32 @@ $("exit").onclick = () => {
   $("stage").hidden = true;
   if (document.fullscreenElement) document.exitFullscreen();
 };
+const aliasKey = ns + "admin-alias";
+function alias() {
+  return localStorage.getItem(aliasKey) || TEST?.deviceAccount;
+}
+function loginForm() {
+  const known = !!alias();
+  $("username").value = known ? "admin" : "";
+  $("username").placeholder = known ? "Username · නම" : "Email · ඊමේල්";
+  $("loginHint").textContent = known
+    ? "Username · admin"
+    : "First sign-in · මුල් වරට Email එක භාවිත කරන්න";
+  $("forget").hidden = !localStorage.getItem(aliasKey);
+}
+$("forget").onclick = () => {
+  localStorage.removeItem(aliasKey);
+  $("pass").value = "";
+  loginForm();
+};
+loginForm();
 $("logout").hidden = !db;
 $("logout").onclick = async () => {
   active = false;
   await db.auth.signOut({ scope: "local" });
   await caches.delete(ns + "media");
   Object.keys(localStorage)
-    .filter((k) => k.startsWith(ns))
+    .filter((k) => k.startsWith(ns) && k !== aliasKey)
     .forEach((k) => localStorage.removeItem(k));
   location.reload();
 };
@@ -333,6 +352,8 @@ async function start() {
       await db.auth.signOut();
       throw Error("Admin required");
     }
+    if (user.email && !TEST.deviceAccount)
+      localStorage.setItem(aliasKey, user.email);
   }
   active = true;
   $("login").hidden = true;
@@ -341,18 +362,22 @@ async function start() {
 }
 $("login").onsubmit = async (e) => {
   e.preventDefault();
+  const submit = $("login").querySelector("button");
+  if (submit.disabled) return;
+  submit.disabled = true;
   try {
-    data(
-      await db.auth.signInWithPassword({
-        email: $("email").value,
-        password: $("pass").value,
-      }),
-    );
+    const username = $("username").value.trim().toLowerCase();
+    const password = $("pass").value;
+    const email = username === "admin" ? alias() : username;
+    if (!email?.includes("@"))
+      throw Error("Check username · පරිශීලක නම පරීක්ෂා කරන්න");
+    data(await db.auth.signInWithPassword({ email, password }));
     msg("");
     await start();
   } catch (e) {
     msg(e.message);
   } finally {
+    submit.disabled = false;
     $("pass").value = "";
   }
 };

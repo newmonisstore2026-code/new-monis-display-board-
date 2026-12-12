@@ -126,18 +126,24 @@
   <div id="mode"></div>
   <div id="status"></div>
   <form id="login" hidden>
+    <div id="loginHint"></div>
+    <button type="button" id="forget" hidden>
+      Forget account · ගිණුම අමතක කරන්න
+    </button>
     <section>
       <input
-        type="email"
+        type="text"
+        autocapitalize="none"
+        spellcheck="false"
         required
         autocomplete="username"
-        placeholder="Email"
-        id="email"
+        placeholder="Username · පරිශීලක නම"
+        id="username"
       /><input
         type="password"
         required
         autocomplete="current-password"
-        placeholder="Password"
+        placeholder="Password · මුරපදය"
         id="pass"
       /><button class="primary">Sign in · පිවිසෙන්න</button>
     </section>
