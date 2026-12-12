@@ -409,4 +409,15 @@ else
 setInterval(sync, 30000);
 window.addEventListener("online", sync);
 window.addEventListener("offline", () => status(false));
-navigator.serviceWorker?.register("./sw.js");
+if (!window.Capacitor?.isNativePlatform?.())
+  navigator.serviceWorker?.register("./sw.js");
+window.nmReady = {
+  sync,
+  safe: () =>
+    !playing &&
+    !busy &&
+    !syncing &&
+    !$("pass").value &&
+    !$("file").files.length,
+  playing: () => playing,
+};

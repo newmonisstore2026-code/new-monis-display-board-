@@ -1,10 +1,17 @@
-const name = "monis-shell-v11-2";
+const name = "monis-shell-v11-3";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
       .open(name)
       .then((c) =>
-        c.addAll(["./", "index.html", "app.js", "config.js", "sdk.js"]),
+        c.addAll([
+          "./",
+          "index.html",
+          "app.js",
+          "update.js",
+          "config.js",
+          "sdk.js",
+        ]),
       )
       .then(() => self.skipWaiting()),
   );
