@@ -1,4 +1,4 @@
-const name = "monis-shell-v11-3";
+const name = "monis-shell-v11-4";
 self.oninstall = (e) =>
   e.waitUntil(
     caches

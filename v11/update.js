@@ -1,7 +1,8 @@
 (async function boot() {
   const pinned =
     "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE5ni1A7jPRWnWbfAMS9WD/WhoFZq6XzD/OzC4N7zbHJMeaQnFaSZJNuQwbfh6NjIjsGFxjAecG1XW3azhu6/1/Q==";
-  const bundled = 1101;
+  const bundled = 1102;
+  const nativeBuild = 1102;
   const endpoint =
     "https://raw.githubusercontent.com/newmonisstore2026-code/new-monis-display-board-/test-v1.1/test-release.json";
   const saved = "nm11-signed-release";
@@ -104,8 +105,24 @@
       if (!response.ok) throw Error();
       const envelope = await response.json();
       const release = await verify(envelope);
+      if (
+        Number.isSafeInteger(release.native) &&
+        release.native > nativeBuild
+      ) {
+        const link = document.getElementById("nativeUpdate");
+        link.hidden = false;
+        link.textContent = "Android Update · APK " + release.native;
+        link.href =
+          endpoint.replace("test-release.json", "New-Monis-TEST.apk") +
+          "?build=" +
+          release.native;
+      }
       if (release.version <= version) {
-        show("Up to date · යාවත්කාලීනයි");
+        show(
+          document.getElementById("nativeUpdate").hidden
+            ? "Up to date · යාවත්කාලීනයි"
+            : "Android update available",
+        );
         return;
       }
       localStorage.setItem(saved, JSON.stringify(envelope));
