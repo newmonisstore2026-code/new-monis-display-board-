@@ -1,0 +1,34 @@
+name: New Monis V1.1 test APK
+on:
+  push:
+    branches: [test-v1.1]
+    paths: [cloud-tests-passed.txt]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify tested revision
+        run: |
+          test "$(cat cloud-tests-passed.txt)" = "$(git rev-parse HEAD^)"
+          test "$(git diff --name-only HEAD^ HEAD)" = cloud-tests-passed.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci && npx cap add android && npx cap sync android
+      - run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: New-Monis-TEST-V1.1
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

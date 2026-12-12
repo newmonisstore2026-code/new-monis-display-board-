@@ -1,4 +1,4 @@
-# Run with /tmp/ad.jpg and /tmp/ad.mp4 fixtures and v11 served on port 4174.
+import sys
 from playwright.sync_api import sync_playwright, expect
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     page.goto('http://127.0.0.1:4174/')
     page.evaluate('navigator.serviceWorker.ready')
     for ext in ['jpg','mp4']:
-        page.set_input_files('#file','/tmp/ad.'+ext)
+        page.set_input_files('#file',sys.argv[1]+'/ad.'+ext)
         page.click('#upload')
         expect(page.locator('#notice')).to_have_text('Added to library')
         page.click('#upload')
