@@ -111,6 +111,7 @@ function play() {
   timer = setTimeout(play, Math.max(50, delay));
 }
 function render() {
+  $("production").hidden = !db || branch() !== "Maggona";
   $("publish").textContent =
     tr("Publish to TEST", "පරීක්ෂණයට පළ කරන්න") + " · " + branch();
   $("rows").replaceChildren(
@@ -223,7 +224,9 @@ function action(id, fn) {
     try {
       await fn();
     } catch (e) {
-      msg(e.message);
+      msg(/failed to fetch/i.test(e.message)
+        ? tr("Connection lost. Check sync before retrying.", "සම්බන්ධතාව බිඳ වැටුණා. නැවත උත්සාහයට පෙර Sync බලන්න.")
+        : e.message);
     } finally {
       busy = false;
       $("studio").inert = false;
@@ -240,6 +243,7 @@ action("upload", async () => {
   }[file?.type];
   if (!ext || !file.size || file.size > 52428800)
     throw Error("JPEG, PNG, WebP, MP4 • 50 MB");
+  if (ext === "mp4") await checkVideo(file);
   const digest = await hash(file),
     path = digest + "." + ext;
   if (library.some((x) => x.startsWith(digest)))
@@ -261,6 +265,68 @@ action("add", async () => {
   persist();
   render();
 });
+const playlistKey = (items) => JSON.stringify(items.map(x =>
+  [x.path, x.seconds, x.start || "", x.end || ""]));
+function confirmLive(count) {
+  const dialog = $("confirmLive");
+  $("summary").textContent = tr(
+    "Replace the current Maggona screen with " + count + " TEST items?",
+    "Maggona තිරයේ දැන්වීම් වෙනුවට TEST ලැයිස්තුවේ අයිතම " + count + " පෙන්වන්නද?"
+  );
+  dialog.returnValue = "";
+  return new Promise(resolve => {
+    dialog.onclose = () => resolve(dialog.returnValue === "send");
+    dialog.showModal();
+  });
+}
+action("promote", async () => {
+  if (!active || !db || branch() !== "Maggona") throw Error("Maggona only");
+  const test = data(await db.rpc("nm_v11_test", { target: "Maggona" }));
+  if (!draft.length || !test.revision || playlistKey(test.items) !== playlistKey(draft))
+    throw Error(tr("Publish this draft to TEST first", "මුලින් මේ ලැයිස්තුව TEST වෙත පළ කරන්න"));
+  const live = data(await db.rpc("nm_promote_maggona", { candidate: null, expected_live: null }));
+  if (live === test.revision) throw Error(tr("Already live", "දැනටමත් පළ කර ඇත"));
+  for (const x of test.items) {
+    await cache(x.path);
+    if (x.path.endsWith(".mp4")) {
+      const file = await (await fetch(urls[x.path])).blob();
+      await checkVideo(file);
+    }
+  }
+  if (!await confirmLive(test.items.length)) return;
+  const approved = data(await db.rpc("nm_promote_maggona", {
+    candidate: test.revision, expected_live: live
+  }));
+  if (approved !== test.revision) throw Error("Check release status");
+  msg(tr("Published to Maggona • checks every 30s", "Maggona වෙත පළ කළා • තත්පර 30කට වරක් පරීක්ෂා කරයි"));
+});
+async function checkVideo(file) {
+  // Inspect MP4 sample entry types before sending unsupported codecs to ETV.
+  const view = new DataView(await file.arrayBuffer());
+  const tag = i => String.fromCharCode(...new Uint8Array(view.buffer, i, 4));
+  const codecs = [];
+  function scan(start, end, depth) {
+    if (depth > 8) throw Error("Invalid MP4");
+    for (let i = start; i + 8 <= end;) {
+      const type = tag(i + 4);
+      let size = view.getUint32(i) || end - i, header = 8;
+      if (size === 1) {
+        header = 16;
+        size = view.getUint32(i + 8) * 4294967296 + view.getUint32(i + 12);
+      }
+      if (size < header || size > end - i) throw Error("Invalid MP4");
+      if (["moov","trak","mdia","minf","stbl"].includes(type))
+        scan(i + header, i + size, depth + 1);
+      if (type === "stsd" && size >= header + 16)
+        codecs.push(tag(i + header + 12));
+      i += size;
+    }
+  }
+  scan(0, view.byteLength, 0);
+  if (!codecs.some(c => ["avc1","avc3"].includes(c)) ||
+      codecs.some(c => ["hvc1","hev1"].includes(c)))
+    throw Error(tr("Use H.264 MP4 for ETV", "ETV සඳහා H.264 MP4 භාවිත කරන්න"));
+}
 action("publish", async () => {
   const old = local(key());
   if (

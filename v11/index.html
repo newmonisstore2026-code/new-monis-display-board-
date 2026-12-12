@@ -179,7 +179,20 @@
     Asia/Colombo
     <div id="rows"></div>
     <button class="primary" id="publish"></button>
+    <section id="production" hidden>
+      <strong>Maggona · LIVE ETV</strong>
+      <p>Check TEST first · මුලින් TEST පරීක්ෂා කරන්න</p>
+      <button id="promote" style="background:#963522;color:white">Publish to Maggona · සජීවී තිරයට</button>
+    </section>
   </main>
+  <dialog id="confirmLive" style="max-width:min(85vw,24rem);border:0;border-radius:1rem">
+    <form method="dialog">
+      <strong>Maggona · LIVE ETV</strong>
+      <p id="summary"></p>
+      <button autofocus value="cancel">Cancel · අවලංගු</button>
+      <button value="send" style="background:#963522;color:white">Publish · පළ කරන්න</button>
+    </form>
+  </dialog>
   <p role="status" id="notice"></p>
   <div id="stage" hidden>
     <div id="frame"></div>
